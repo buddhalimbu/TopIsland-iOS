@@ -1,0 +1,54 @@
+name: TopIsland
+options:
+  bundleIdPrefix: app.topisland
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    CODE_SIGNING_ALLOWED: NO
+    CODE_SIGNING_REQUIRED: NO
+    CODE_SIGN_IDENTITY: ""
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    ENABLE_USER_SCRIPT_SANDBOXING: NO
+targets:
+  TopIsland:
+    type: application
+    platform: iOS
+    sources:
+      - path: TopIsland
+        excludes:
+          - "Info.plist"
+      - path: Shared
+    dependencies:
+      - target: TopIslandWidgets
+        embed: true
+    scheme: {}
+    settings:
+      base:
+        PRODUCT_NAME: TopIsland
+        PRODUCT_BUNDLE_IDENTIFIER: app.topisland.TopIsland
+        INFOPLIST_FILE: TopIsland/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks"
+  TopIslandWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: TopIslandWidgets
+        excludes:
+          - "Info.plist"
+      - path: Shared
+    settings:
+      base:
+        PRODUCT_NAME: TopIslandWidgets
+        PRODUCT_BUNDLE_IDENTIFIER: app.topisland.TopIsland.Widgets
+        INFOPLIST_FILE: TopIslandWidgets/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        TARGETED_DEVICE_FAMILY: "1"
+        LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks"
+        APPLICATION_EXTENSION_API_ONLY: YES
