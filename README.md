@@ -17,5 +17,5 @@ The floating window shows only what Top Island draws, so the messages in it are 
 
 ## Build
 GitHub Actions (`.github/workflows/build.yml`) builds an unsigned `TopIsland.ipa` on a Mac
-runner with XcodeGen. Download it from the run's **TopIsland-ipa** artifact and sign it with
+runner with XcodeGen. Download **TopIsland.ipa** from the run's Artifacts (a plain .ipa, not a zip) and sign it with
 your own sideloading tool when you install it.
