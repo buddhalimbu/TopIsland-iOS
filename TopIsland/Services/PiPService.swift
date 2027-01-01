@@ -1,6 +1,31 @@
 import AVKit
 import AVFoundation
 import SwiftUI
+import Combine
+
+/// How thin the floating window is. iOS sets its size on screen from this
+/// shape; you can pinch the window to make it smaller or bigger.
+enum FloatShape: String, CaseIterable, Identifiable {
+    case extraThin, thin, slim
+    var id: String { rawValue }
+    var label: String {
+        switch self {
+        case .extraThin: return "Extra thin"
+        case .thin: return "Thin"
+        case .slim: return "Slim"
+        }
+    }
+    /// Width to height, used while the island is resting, playing music or timing.
+    var restingSize: CGSize {
+        switch self {
+        case .extraThin: return CGSize(width: 1200, height: 140)
+        case .thin: return CGSize(width: 1200, height: 190)
+        case .slim: return CGSize(width: 1200, height: 260)
+        }
+    }
+    /// The window grows to this shape for a notification.
+    static let notificationSize = CGSize(width: 1200, height: 400)
+}
 
 /// The "floating trick": a picture-in-picture window that shows Top Island's
 /// own island over other apps. iOS draws and places the window; touches inside
@@ -11,6 +36,12 @@ final class PiPService: NSObject, ObservableObject, AVPictureInPictureController
     @Published var isActive = false
     @Published var isPossible = false
     @Published var message: String?
+    @Published var shape: FloatShape = FloatShape(rawValue: UserDefaults.standard.string(forKey: "floatShape") ?? "") ?? .thin {
+        didSet {
+            UserDefaults.standard.set(shape.rawValue, forKey: "floatShape")
+            applySize()
+        }
+    }
     @Published var autoFloat: Bool = UserDefaults.standard.object(forKey: "autoFloat") as? Bool ?? true {
         didSet {
             UserDefaults.standard.set(autoFloat, forKey: "autoFloat")
@@ -33,6 +64,8 @@ final class PiPService: NSObject, ObservableObject, AVPictureInPictureController
     private var host: UIHostingController<AnyView>?
     private var possibleObservation: NSKeyValueObservation?
     private var silentPlayer: AVAudioPlayer?
+    private var modeWatch: AnyCancellable?
+    private weak var model: IslandModel?
 
     var isSupported: Bool { AVPictureInPictureController.isPictureInPictureSupported() }
 
@@ -45,7 +78,7 @@ final class PiPService: NSObject, ObservableObject, AVPictureInPictureController
         configureAudio()
 
         let call = AVPictureInPictureVideoCallViewController()
-        call.preferredContentSize = CGSize(width: 1080, height: 300)
+        call.preferredContentSize = shape.restingSize
         call.view.backgroundColor = .black
 
         let root = AnyView(FloatingIslandView().environmentObject(model).environmentObject(settings))
@@ -74,6 +107,11 @@ final class PiPService: NSObject, ObservableObject, AVPictureInPictureController
         self.callController = call
         self.host = host
         self.controller = pip
+        self.model = model
+        // The floating window grows for a notification and shrinks back after.
+        modeWatch = model.$mode.removeDuplicates().sink { [weak self] _ in
+            DispatchQueue.main.async { self?.applySize() }
+        }
         if autoFloat { keepAlive() }
     }
 
@@ -89,6 +127,13 @@ final class PiPService: NSObject, ObservableObject, AVPictureInPictureController
 
     func stop() {
         controller?.stopPictureInPicture()
+    }
+
+    private func applySize() {
+        guard let call = callController else { return }
+        let mode = model?.mode ?? .idle
+        let size = (mode == .notification || mode == .expanded) ? FloatShape.notificationSize : shape.restingSize
+        if call.preferredContentSize != size { call.preferredContentSize = size }
     }
 
     // MARK: audio keeps the app running so the floating island can update
@@ -150,6 +195,8 @@ final class PiPService: NSObject, ObservableObject, AVPictureInPictureController
 
     func pictureInPictureController(_ c: AVPictureInPictureController,
                                     restoreUserInterfaceForPictureInPictureStopWithCompletionHandler completionHandler: @escaping (Bool) -> Void) {
+        // Opening the app from the floating window: show the glass popup for a notification.
+        DispatchQueue.main.async { self.model?.openedFromFloat() }
         completionHandler(true)
     }
 }

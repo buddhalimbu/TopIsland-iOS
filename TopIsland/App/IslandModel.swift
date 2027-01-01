@@ -62,6 +62,11 @@ final class IslandModel: ObservableObject {
         DispatchQueue.main.asyncAfter(deadline: .now() + 5, execute: work)
     }
 
+    /// Called when you open Top Island from the floating window.
+    func openedFromFloat() {
+        if mode == .notification || mode == .expanded { expand() }
+    }
+
     func expand() {
         collapseWork?.cancel()
         mode = .expanded
@@ -94,6 +99,8 @@ final class IslandModel: ObservableObject {
                 let trigger = UNTimeIntervalNotificationTrigger(timeInterval: seconds, repeats: false)
                 center.add(UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: trigger))
                 self.flash("Test alert in \(Int(seconds)) seconds. Leave the app to see it.")
+                // The island (and the floating window) shows it too, and stays open until you tap it.
+                DispatchQueue.main.asyncAfter(deadline: .now() + seconds) { self.showNotification(autoClose: false) }
             }
         }
     }

@@ -99,9 +99,19 @@ struct HomePanel: View {
                     Text(pip.isActive ? "Floating" : "Off").font(.system(size: 14, weight: .medium))
                         .foregroundStyle(.white.opacity(0.75))
                 }
-                Text("The island floats in a picture-in-picture window while you use other apps. It shows Top Island's own music, timer and sample messages. iOS decides where the window sits, and taps inside it don't reach the app.")
+                Text("The island floats in a picture-in-picture window while you use other apps. It shows Top Island's own music, timer and sample messages.")
                     .font(.system(size: 14)).foregroundStyle(.white.opacity(0.8))
                     .fixedSize(horizontal: false, vertical: true)
+                Picker("Shape", selection: $pip.shape) {
+                    ForEach(FloatShape.allCases) { Text($0.label).tag($0) }
+                }
+                .pickerStyle(.segmented)
+                VStack(alignment: .leading, spacing: 6) {
+                    tip("arrow.down.right.and.arrow.up.left", "Pinch the floating window to make it smaller.")
+                    tip("hand.draw", "Drag it to the top. iOS keeps it in a corner, not at the camera.")
+                    tip("arrow.up.left.and.arrow.down.right", "For a notification it grows. Tap it once, then tap the open button to see the glass popup.")
+                    tip("eye.slash", "Swipe it off the side to hide it, and back to show it.")
+                }
                 row(pip.isActive ? "Stop floating" : "Float the island now",
                     systemImage: "pip.enter") { pip.isActive ? pip.stop() : pip.start() }
                 Toggle("Float when I leave the app", isOn: $pip.autoFloat)
@@ -133,6 +143,15 @@ struct HomePanel: View {
                 .fixedSize(horizontal: false, vertical: true)
         }
         .foregroundStyle(.white)
+    }
+
+    private func tip(_ icon: String, _ text: String) -> some View {
+        HStack(alignment: .top, spacing: 10) {
+            Image(systemName: icon).frame(width: 20).opacity(0.8)
+            Text(text).fixedSize(horizontal: false, vertical: true)
+        }
+        .font(.system(size: 13.5))
+        .foregroundStyle(.white.opacity(0.85))
     }
 
     private func row(_ title: String, systemImage: String, action: @escaping () -> Void) -> some View {
